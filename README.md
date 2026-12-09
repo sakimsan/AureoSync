@@ -12,7 +12,7 @@ game console, a small Raspberry Pi box does the same from the HDMI signal.
 
 <p>
   <img src="docs/images/lights.png" alt="Lights list with connected Bluetooth and WLED lights" width="300">
-  <img src="docs/images/room.png" alt="3D room view with the TV, an ambilight strip and lamps" width="470">
+  <img src="docs/images/room.png" alt="3D room view: the lights cast their colors on the wall, floor and furniture" width="470">
 </p>
 
 ## Contents
@@ -38,7 +38,9 @@ game console, a small Raspberry Pi box does the same from the HDMI signal.
   effects and screen sync apply to all of them together.
 - **3D room**: place each light in a 3D model of your room. Every light shows the part of the
   picture closest to it. Strips with individually addressable LEDs (WLED) show several zones,
-  so a strip around the TV becomes a real ambilight.
+  so a strip around the TV becomes a real ambilight. The lights cast their live colors into the
+  room, so you see how they play together. Furnish the room the way yours looks.
+- **Light and dark**: follows the system appearance, or pick one in the top right corner.
 - **Colors and effects**: color picker, presets, brightness, and the built-in effects of
   HappyLighting strips.
 - **Any display**: on computers with several screens, choose which one to follow.
@@ -147,9 +149,14 @@ the colors while sync is running:
 
 ### 4. Place your lights in the room
 
-Open **Room**. You see your TV, a sofa and all lights.
+Open **Room**. You see your TV, a sofa and all lights with their names. Each light lights up
+the room in its current color, and the TV shows the picture while screen sync runs.
 
-- **Drag** a light to move it, drag the background to look around, scroll to zoom.
+- **Drag** a light to move it (hold **Shift** to lift it), drag the background to look around,
+  scroll to zoom. **Overview**, **From the sofa** and **Top** fly the camera to a fixed view.
+- **Furniture**: add a sofa, armchair, table, rug, shelf, plant, speakers and more, then drag
+  them into place. **R** turns the selected piece, **Delete** removes it, arrow keys nudge.
+  Furniture is only for looks and does not change screen sync.
 - Below the scene, choose whether a light is a **lamp** or a **strip**. Use the quick
   placements ("Left of the TV", "Left, top, right" around the TV, …) or the sliders.
 - **Zones** (WLED only): how many separate colors the strip shows along its length.

@@ -1,53 +1,44 @@
 import { invoke } from "@tauri-apps/api/core";
 import _ from "lodash";
-import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { LightInfo, LiveColors, Placement, Point, Rgb, TV_ASPECT, isStrip, zoneCenters } from "./api";
-import { cx, errorText } from "./ui";
+import {
+  ITEM_CATALOG,
+  ITEM_KINDS,
+  ItemKind,
+  RoomItem,
+  defaultItems,
+  freeSpot,
+  loadItems,
+  newItemId,
+  saveItems,
+} from "./room/furniture";
+import { CameraPreset, LIMITS, OFF_COLOR, RoomScene, Selection, clamp, regionAt } from "./room/scene";
+import { Icon, ICONS, cx, errorText } from "./ui";
 
 /**
- * The room in 3D: the TV, a sofa for orientation and every light at its place. Lights can be
+ * The room in 3D: the TV, furniture you can arrange and every light at its place. Lights can be
  * dragged across the room; the panel below edits height, shape and zones. Each light shows the
  * part of the picture next to it (see `layout.rs`), previewed on the small screen below.
  *
  * World coordinates are the layout coordinates (TV widths, TV center at the origin).
  */
 
-const FLOOR_Y = -0.85;
-const WALL_Z = -0.3;
 const TV_HEIGHT = 1 / TV_ASPECT;
-const LIMITS = { x: [-3, 3], y: [-0.8, 1.6], z: [-0.25, 4.5] } as const;
 /** Zones used to average single color lights that are placed as a strip. */
 const AVERAGED_ZONES = 8;
-const OFF_COLOR = "#3a3a46";
+const MAX_ITEMS = 60;
+const NUDGE = 0.05;
+const TURN = Math.PI / 12;
 
-/** Half the picture area shown by a light at the very edge; mirrors `layout::EDGE_HALF_SIZE`. */
-const EDGE_HALF_SIZE = 0.15;
-
-type Region = { x0: number; y0: number; x1: number; y1: number };
-
-/** Mirrors `layout::region_at`. */
-function regionAt(x: number, y: number): Region {
-  const u = clamp(0.5 + x, 0, 1);
-  const v = clamp(0.5 - y * TV_ASPECT, 0, 1);
-  const edge = clamp(Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2, 0, 1);
-  const half = 0.5 + (EDGE_HALF_SIZE - 0.5) * edge;
-  const span = (c: number) => {
-    const lo = clamp(c - half, 0, 1 - 2 * half);
-    return [lo, lo + 2 * half];
-  };
-  const [x0, x1] = span(u);
-  const [y0, y1] = span(v);
-  return { x0, y0, x1, y1 };
-}
+const PRESETS: { id: CameraPreset; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "sofa", label: "From the sofa" },
+  { id: "top", label: "Top" },
+];
 
 function rgbCss([r, g, b]: Rgb): string {
   return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }
 
 const p = (x: number, y: number, z: number): Point => ({ x, y, z });
@@ -113,10 +104,41 @@ function zoneColors(light: LightInfo, placement: Placement, live: LiveColors | n
   );
 }
 
+/** Moves a placement by the given offset while keeping it inside the room. */
+function shifted(placement: Placement, dx: number, dz: number): Placement {
+  const xs = placement.points.map((pt) => pt.x);
+  const zs = placement.points.map((pt) => pt.z);
+  const mx = clamp(dx, LIMITS.x[0] - Math.min(...xs), LIMITS.x[1] - Math.max(...xs));
+  const mz = clamp(dz, LIMITS.z[0] - Math.min(...zs), LIMITS.z[1] - Math.max(...zs));
+  const points = placement.points.map((pt) => ({ x: round(pt.x + mx), y: pt.y, z: round(pt.z + mz) }));
+  return { ...placement, points };
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function turned(rotation: number, delta: number): number {
+  const full = Math.PI * 2;
+  return Math.round((((rotation + delta) % full) + full) % full * 10000) / 10000;
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
 export function RoomView({ lights, live, color }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RoomScene | null>(null);
-  const [selectedKey, setSelectedKey] = useState<string | null>(lights[0]?.key ?? null);
+  const hoverRef = useRef(false);
+  const keysRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  const [selection, setSelection] = useState<Selection | null>(
+    lights[0] ? { type: "light", key: lights[0].key } : null,
+  );
+  const [items, setItems] = useState<RoomItem[]>(loadItems);
+  const [preset, setPreset] = useState<CameraPreset>("overview");
+  const [snap, setSnap] = useState(false);
   /** Placements being edited, ahead of the backend. */
   const [drafts, setDrafts] = useState<Record<string, Placement>>({});
 
@@ -124,7 +146,11 @@ export function RoomView({ lights, live, color }: Props) {
     () => Object.fromEntries(lights.map((l) => [l.key, drafts[l.key] ?? l.placement])),
     [lights, drafts],
   );
-  const selected = lights.find((l) => l.key === selectedKey) ?? null;
+  const selectedKey = selection?.type === "light" ? selection.key : null;
+  const selectedId = selection?.type === "item" ? selection.id : null;
+  const selectedLight = lights.find((l) => l.key === selectedKey) ?? null;
+  const selectedItem = items.find((i) => i.id === selectedId) ?? null;
+  const syncing = lights.some((l) => l.status === "connected" && live?.[l.key]?.length);
 
   const persist = useMemo(
     () =>
@@ -142,72 +168,280 @@ export function RoomView({ lights, live, color }: Props) {
   );
   useEffect(() => () => persist.flush(), [persist]);
 
+  const saveRoom = useMemo(() => _.debounce(saveItems, 300), []);
+  useEffect(() => () => saveRoom.flush(), [saveRoom]);
+
   function update(key: string, placement: Placement) {
     setDrafts((d) => ({ ...d, [key]: placement }));
     persist(key, placement);
   }
 
+  function patchItem(id: string, patch: Partial<RoomItem>) {
+    setItems((all) => all.map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  }
+
+  function addItem(kind: ItemKind, base?: RoomItem) {
+    if (items.length >= MAX_ITEMS) return;
+    const spot = base
+      ? { x: clamp(base.x + 0.4, LIMITS.x[0], LIMITS.x[1]), z: clamp(base.z + 0.4, LIMITS.z[0], LIMITS.z[1]) }
+      : freeSpot(items, LIMITS);
+    const item: RoomItem = { id: newItemId(), kind, x: round(spot.x), z: round(spot.z), rotation: base?.rotation ?? 0 };
+    setItems([...items, item]);
+    setSelection({ type: "item", id: item.id });
+  }
+
+  function removeItem(id: string) {
+    setItems((all) => all.filter((i) => i.id !== id));
+    setSelection(null);
+  }
+
+  function resetRoom() {
+    setItems(defaultItems());
+    if (selection?.type === "item") setSelection(null);
+  }
+
+  function nudge(dx: number, dz: number) {
+    if (selectedItem) {
+      patchItem(selectedItem.id, {
+        x: round(clamp(selectedItem.x + dx, LIMITS.x[0], LIMITS.x[1])),
+        z: round(clamp(selectedItem.z + dz, LIMITS.z[0], LIMITS.z[1])),
+      });
+    } else if (selectedLight) {
+      update(selectedLight.key, shifted(placements[selectedLight.key], dx, dz));
+    }
+  }
+
+  keysRef.current = (event) => {
+    if (!hoverRef.current || isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-NUDGE, 0],
+      ArrowRight: [NUDGE, 0],
+      ArrowUp: [0, -NUDGE],
+      ArrowDown: [0, NUDGE],
+    };
+    if (event.key in arrows && selection) {
+      event.preventDefault();
+      nudge(...arrows[event.key]);
+    } else if (event.key === "Escape") {
+      setSelection(null);
+    } else if (selectedItem && (event.key === "Delete" || event.key === "Backspace")) {
+      event.preventDefault();
+      removeItem(selectedItem.id);
+    } else if (selectedItem && event.key.toLowerCase() === "r") {
+      patchItem(selectedItem.id, { rotation: turned(selectedItem.rotation, event.shiftKey ? -TURN : TURN) });
+    }
+  };
+
   useEffect(() => {
-    const mount = mountRef.current!;
-    const scene = new RoomScene(mount, {
-      select: setSelectedKey,
-      move: (key, placement) => update(key, placement),
+    const onKey = (event: KeyboardEvent) => keysRef.current(event);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const scene = new RoomScene(mountRef.current!, overlayRef.current!, {
+      select: setSelection,
+      moveLight: (key, placement) => update(key, placement),
+      moveItem: (id, x, z) => patchItem(id, { x, z }),
     });
     sceneRef.current = scene;
     return () => {
       scene.dispose();
       sceneRef.current = null;
     };
-    // The scene lives as long as the view; `update` only uses stable setters.
+    // The scene lives as long as the view; the callbacks only use stable setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    sceneRef.current?.setItems(items, selectedId);
+    saveRoom(items);
+  }, [items, selectedId, saveRoom]);
+
+  useEffect(() => sceneRef.current?.setSnap(snap), [snap]);
 
   useEffect(() => {
     sceneRef.current?.setLights(
       lights.map((light) => ({
         key: light.key,
+        name: light.name,
+        status: light.status,
         placement: placements[light.key],
         colors: zoneColors(light, placements[light.key], live, color),
       })),
       selectedKey,
+      { syncing, color },
     );
-  }, [lights, placements, live, color, selectedKey]);
+  }, [lights, placements, live, color, selectedKey, syncing]);
+
+  function flyTo(next: CameraPreset) {
+    setPreset(next);
+    sceneRef.current?.flyTo(next);
+  }
 
   return (
     <>
-      <section className="panel overflow-hidden p-0">
-        <div ref={mountRef} className="room-canvas" />
-        <p className="px-5 pb-4 pt-3 text-xs text-muted">
-          Drag a light to move it. Drag the room to look around, scroll to zoom. Each light shows
-          the part of the picture closest to it.
-        </p>
-      </section>
-      {selected ? (
-        <LightEditor
-          light={selected}
-          placement={placements[selected.key]}
-          onChange={(placement) => update(selected.key, placement)}
-        />
-      ) : (
-        <section className="panel text-sm text-muted">Add a light to place it in the room.</section>
-      )}
-      {lights.length > 1 && (
-        <section className="panel">
-          <span className="caption">Lights</span>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {lights.map((light) => (
+      <section
+        className="panel overflow-hidden p-0"
+        onPointerEnter={() => (hoverRef.current = true)}
+        onPointerLeave={() => (hoverRef.current = false)}
+      >
+        {/* The room is a cinema at night, so its controls use the dark theme in both themes. */}
+        <div className="relative" data-theme="dark">
+          <div ref={mountRef} className="room-canvas" />
+          <div ref={overlayRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
+          <nav
+            className="segmented absolute left-3 top-3 w-72 max-w-[calc(100%-1.5rem)]"
+            style={{ "--count": PRESETS.length } as CSSProperties}
+          >
+            <span
+              className="segment-lens"
+              style={{ "--index": PRESETS.findIndex((x) => x.id === preset) } as CSSProperties}
+            />
+            {PRESETS.map((x) => (
               <button
-                key={light.key}
-                className={cx("chip", light.key === selectedKey && "chip-selected")}
-                onClick={() => setSelectedKey(light.key)}
+                key={x.id}
+                className={cx("segment", preset === x.id && "segment-selected")}
+                onClick={() => flyTo(x.id)}
               >
-                {light.name}
+                <span className="segment-label">{x.label}</span>
               </button>
             ))}
+          </nav>
+        </div>
+        <p className="px-5 pb-4 pt-3 text-xs text-muted">
+          Drag a light or a piece of furniture to move it; hold Shift to lift a light. Drag the room to look
+          around, scroll to zoom. R turns, Delete removes, arrow keys nudge. Furniture is only for looks and
+          does not change the sync.
+        </p>
+      </section>
+
+      {selectedLight ? (
+        <LightEditor
+          light={selectedLight}
+          placement={placements[selectedLight.key]}
+          onChange={(placement) => update(selectedLight.key, placement)}
+        />
+      ) : selectedItem ? (
+        <ItemEditor
+          item={selectedItem}
+          onRotate={(delta) => patchItem(selectedItem.id, { rotation: turned(selectedItem.rotation, delta) })}
+          onDuplicate={() => addItem(selectedItem.kind, selectedItem)}
+          onRemove={() => removeItem(selectedItem.id)}
+        />
+      ) : (
+        <section className="panel text-sm text-muted">
+          {lights.length ? "Select a light or a piece of furniture." : "Add a light to place it in the room."}
+        </section>
+      )}
+
+      {lights.length > 0 && (
+        <section className="panel">
+          <span className="caption">Lights</span>
+          <div className="mt-3 flex flex-col gap-1">
+            {lights.map((light) => {
+              const colors = zoneColors(light, placements[light.key], live, color);
+              return (
+                <button
+                  key={light.key}
+                  className={cx(
+                    "flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors",
+                    light.key === selectedKey ? "bg-accent/15" : "hover:bg-fg/5",
+                  )}
+                  onClick={() => setSelection({ type: "light", key: light.key })}
+                >
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full ring-1 ring-fg/20"
+                    style={{ background: colors[Math.floor(colors.length / 2)] }}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{light.name}</span>
+                  <span className="shrink-0 text-xs capitalize text-fg/60">{light.status}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
+      <section className="panel">
+        <div className="flex items-center justify-between gap-3">
+          <span className="caption">Add furniture</span>
+          <div className="flex items-center gap-2 text-xs text-fg/60">
+            Snap to grid
+            <button
+              className={cx("toggle", snap && "toggle-on")}
+              role="switch"
+              aria-checked={snap}
+              aria-label="Snap furniture to the grid"
+              onClick={() => setSnap(!snap)}
+            />
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {ITEM_KINDS.map((kind) => (
+            <button key={kind} className="chip" disabled={items.length >= MAX_ITEMS} onClick={() => addItem(kind)}>
+              <Icon d={ICONS.plus} className="h-3.5 w-3.5 text-accent" />
+              {ITEM_CATALOG[kind].label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3">
+          <button className="button-ghost" onClick={resetRoom}>
+            Reset room
+          </button>
+        </div>
+      </section>
     </>
+  );
+}
+
+function ItemEditor({
+  item,
+  onRotate,
+  onDuplicate,
+  onRemove,
+}: {
+  item: RoomItem;
+  onRotate: (delta: number) => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+}) {
+  const degrees = Math.round((item.rotation * 180) / Math.PI) % 360;
+  return (
+    <section className="panel">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="truncate text-base font-semibold">{ITEM_CATALOG[item.kind].label}</h2>
+        <span className="shrink-0 text-xs text-muted">Furniture</span>
+      </div>
+      <div className="mt-4 flex flex-col gap-4">
+        <RangeField
+          label="Rotation"
+          min={0}
+          max={359}
+          step={1}
+          value={degrees}
+          format={(v) => `${v}°`}
+          onChange={(v) => onRotate(((v - degrees) * Math.PI) / 180)}
+        />
+        <div className="flex flex-wrap gap-2">
+          <button className="button-secondary" onClick={() => onRotate(-TURN)}>
+            -15°
+          </button>
+          <button className="button-secondary" onClick={() => onRotate(TURN)}>
+            +15°
+          </button>
+          <button className="button-secondary" onClick={() => onRotate(Math.PI / 2)}>
+            Turn 90°
+          </button>
+          <button className="button-secondary" onClick={onDuplicate}>
+            Duplicate
+          </button>
+          <button className="button-ghost" onClick={onRemove}>
+            <Icon d={ICONS.trash} className="h-4 w-4" />
+            Delete
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -361,11 +595,11 @@ function ScreenPreview({ placement }: { placement: Placement }) {
   return (
     <div className="shrink-0 sm:w-48">
       <span className="caption">Picture area</span>
-      <div className="relative mt-2 aspect-video overflow-hidden rounded-lg bg-black/60 ring-1 ring-white/15">
+      <div className="relative mt-2 aspect-video overflow-hidden rounded-lg bg-fg/10 ring-1 ring-fg/15">
         {regions.map((r, i) => (
           <span
             key={i}
-            className="absolute rounded-sm border border-white/70 bg-white/15"
+            className="absolute rounded-sm border border-accent/70 bg-accent/15"
             style={{
               left: `${r.x0 * 100}%`,
               top: `${r.y0 * 100}%`,
@@ -377,305 +611,4 @@ function ScreenPreview({ placement }: { placement: Placement }) {
       </div>
     </div>
   );
-}
-
-type SceneLight = { key: string; placement: Placement; colors: string[] };
-
-type ColoredMaterial = THREE.MeshBasicMaterial | THREE.SpriteMaterial;
-
-type SceneCallbacks = {
-  select: (key: string) => void;
-  move: (key: string, placement: Placement) => void;
-};
-
-/** Owns the three.js scene; React only hands it the lights to draw. */
-class RoomScene {
-  private renderer: THREE.WebGLRenderer;
-  private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(42, 1, 0.05, 50);
-  private controls: OrbitControls;
-  private lightGroup = new THREE.Group();
-  private glowTexture = createGlowTexture();
-  private raycaster = new THREE.Raycaster();
-  private resizeObserver: ResizeObserver;
-  private frame = 0;
-  private lights: SceneLight[] = [];
-  /** Layout the light objects were built for; colors alone are updated in place. */
-  private builtFor = "";
-  private zoneMaterials = new Map<string, ColoredMaterial[][]>();
-  private drag: { key: string; plane: THREE.Plane; start: THREE.Vector3; placement: Placement } | null = null;
-
-  constructor(
-    private mount: HTMLElement,
-    private callbacks: SceneCallbacks,
-  ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(window.devicePixelRatio);
-    mount.appendChild(this.renderer.domElement);
-
-    this.scene.background = new THREE.Color(0x15151c);
-    this.camera.position.set(1.9, 2.1, 4.6);
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0, -0.35, 1.1);
-    this.controls.enableDamping = true;
-    this.controls.minDistance = 1.2;
-    this.controls.maxDistance = 9;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
-
-    this.buildRoom();
-    this.scene.add(this.lightGroup);
-
-    const canvas = this.renderer.domElement;
-    canvas.addEventListener("pointerdown", this.onPointerDown);
-    canvas.addEventListener("pointermove", this.onPointerMove);
-    canvas.addEventListener("pointerup", this.onPointerUp);
-    canvas.addEventListener("pointercancel", this.onPointerUp);
-
-    this.resizeObserver = new ResizeObserver(() => this.resize());
-    this.resizeObserver.observe(mount);
-    this.resize();
-    this.animate();
-  }
-
-  setLights(lights: SceneLight[], selectedKey: string | null) {
-    this.lights = lights;
-    const layout = JSON.stringify([selectedKey, lights.map((l) => [l.key, l.placement])]);
-    if (layout !== this.builtFor) {
-      this.builtFor = layout;
-      this.disposeGroup(this.lightGroup);
-      this.zoneMaterials.clear();
-      for (const light of lights) {
-        this.lightGroup.add(this.buildLight(light, light.key === selectedKey));
-      }
-    }
-    for (const light of lights) {
-      this.zoneMaterials.get(light.key)?.forEach((materials, i) => {
-        materials.forEach((material) => material.color.set(light.colors[i] ?? OFF_COLOR));
-      });
-    }
-  }
-
-  dispose() {
-    cancelAnimationFrame(this.frame);
-    this.resizeObserver.disconnect();
-    this.controls.dispose();
-    this.disposeGroup(this.lightGroup);
-    this.scene.traverse((object) => disposeObject(object));
-    this.glowTexture.dispose();
-    this.renderer.dispose();
-    this.renderer.domElement.remove();
-  }
-
-  private buildRoom() {
-    this.scene.add(new THREE.HemisphereLight(0xbfc8ff, 0x1a1420, 1.2));
-    const key = new THREE.DirectionalLight(0xffffff, 0.8);
-    key.position.set(2, 4, 3);
-    this.scene.add(key);
-
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 10),
-      new THREE.MeshStandardMaterial({ color: 0x1b1b24, roughness: 0.9 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, FLOOR_Y, WALL_Z + 5);
-    this.scene.add(floor);
-
-    const grid = new THREE.GridHelper(8, 16, 0x3a3a4a, 0x26262f);
-    grid.position.set(0, FLOOR_Y + 0.001, WALL_Z + 3);
-    this.scene.add(grid);
-
-    const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 3),
-      new THREE.MeshStandardMaterial({ color: 0x23232d, roughness: 1 }),
-    );
-    wall.position.set(0, FLOOR_Y + 1.5, WALL_Z);
-    this.scene.add(wall);
-
-    const tv = new THREE.Mesh(
-      new THREE.BoxGeometry(1, TV_HEIGHT, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.3, metalness: 0.4 }),
-    );
-    this.scene.add(tv);
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.97, TV_HEIGHT - 0.03),
-      new THREE.MeshBasicMaterial({ color: 0x15151f }),
-    );
-    screen.position.z = 0.021;
-    this.scene.add(screen);
-
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(1.4, 0.3, 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x2b2b36, roughness: 0.8 }),
-    );
-    board.position.set(0, FLOOR_Y + 0.15, 0.02);
-    this.scene.add(board);
-
-    const sofaMaterial = new THREE.MeshStandardMaterial({ color: 0x3b3b4c, roughness: 1 });
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.35, 0.7), sofaMaterial);
-    seat.position.set(0, FLOOR_Y + 0.18, 3);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.45, 0.18), sofaMaterial);
-    back.position.set(0, FLOOR_Y + 0.55, 3.28);
-    this.scene.add(seat, back);
-  }
-
-  private buildLight(light: SceneLight, selected: boolean): THREE.Group {
-    const group = new THREE.Group();
-    const centers = zoneCenters(light.placement);
-    const strip = isStrip(light.placement);
-
-    if (strip) {
-      const path = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(light.placement.points.map(toVector)),
-        new THREE.LineBasicMaterial({ color: selected ? 0xffffff : 0x8a8a9a }),
-      );
-      group.add(path);
-    } else {
-      // A thin pole down to the floor helps to see where the lamp is.
-      const anchor = toVector(light.placement.points[0]);
-      const height = Math.max(anchor.y - FLOOR_Y, 0.001);
-      const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.006, 0.006, height),
-        new THREE.MeshBasicMaterial({ color: selected ? 0xffffff : 0x55556a }),
-      );
-      pole.position.set(anchor.x, FLOOR_Y + height / 2, anchor.z);
-      group.add(pole);
-    }
-
-    const zoneMaterials: ColoredMaterial[][] = [];
-    this.zoneMaterials.set(light.key, zoneMaterials);
-    centers.forEach((center) => {
-      const position = toVector(center);
-      const bulbMaterial = new THREE.MeshBasicMaterial();
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(strip ? 0.03 : 0.06, 16, 12), bulbMaterial);
-      bulb.position.copy(position);
-      bulb.userData.key = light.key;
-      group.add(bulb);
-
-      const glowMaterial = new THREE.SpriteMaterial({
-        map: this.glowTexture,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const glow = new THREE.Sprite(glowMaterial);
-      glow.scale.setScalar(strip ? 0.3 : 0.7);
-      glow.position.copy(position);
-      group.add(glow);
-      zoneMaterials.push([bulbMaterial, glowMaterial]);
-    });
-
-    if (selected) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.09, 0.11, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
-      );
-      const base = toVector(light.placement.points[0]);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(base.x, FLOOR_Y + 0.003, base.z);
-      group.add(ring);
-    }
-    return group;
-  }
-
-  private pointer(event: PointerEvent): THREE.Vector2 {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    return new THREE.Vector2(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1,
-    );
-  }
-
-  private onPointerDown = (event: PointerEvent) => {
-    this.raycaster.setFromCamera(this.pointer(event), this.camera);
-    const hit = this.raycaster
-      .intersectObjects(this.lightGroup.children, true)
-      .find((h) => h.object.userData.key);
-    if (!hit) return;
-    const key: string = hit.object.userData.key;
-    const light = this.lights.find((l) => l.key === key);
-    if (!light) return;
-    this.callbacks.select(key);
-    // Drag across the horizontal plane at the height of the grabbed point.
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y);
-    this.drag = { key, plane, start: hit.point.clone(), placement: light.placement };
-    this.controls.enabled = false;
-    this.renderer.domElement.setPointerCapture(event.pointerId);
-  };
-
-  private onPointerMove = (event: PointerEvent) => {
-    if (!this.drag) return;
-    this.raycaster.setFromCamera(this.pointer(event), this.camera);
-    const target = new THREE.Vector3();
-    if (!this.raycaster.ray.intersectPlane(this.drag.plane, target)) return;
-    const { placement, start } = this.drag;
-    const points = placement.points;
-    // Keep the whole light inside the room.
-    const xs = points.map((pt) => pt.x);
-    const zs = points.map((pt) => pt.z);
-    const dx = clamp(target.x - start.x, LIMITS.x[0] - Math.min(...xs), LIMITS.x[1] - Math.max(...xs));
-    const dz = clamp(target.z - start.z, LIMITS.z[0] - Math.min(...zs), LIMITS.z[1] - Math.max(...zs));
-    const moved = points.map((pt) => ({ x: round(pt.x + dx), y: pt.y, z: round(pt.z + dz) }));
-    this.callbacks.move(this.drag.key, { ...placement, points: moved });
-  };
-
-  private onPointerUp = (event: PointerEvent) => {
-    if (!this.drag) return;
-    this.drag = null;
-    this.controls.enabled = true;
-    this.renderer.domElement.releasePointerCapture(event.pointerId);
-  };
-
-  private resize() {
-    const width = this.mount.clientWidth;
-    const height = this.mount.clientHeight;
-    if (!width || !height) return;
-    this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-  }
-
-  private animate = () => {
-    this.frame = requestAnimationFrame(this.animate);
-    this.controls.update();
-    this.renderer.render(this.scene, this.camera);
-  };
-
-  private disposeGroup(group: THREE.Group) {
-    for (const child of [...group.children]) {
-      child.traverse((object) => disposeObject(object));
-      group.remove(child);
-    }
-  }
-}
-
-function toVector(point: Point): THREE.Vector3 {
-  return new THREE.Vector3(point.x, point.y, point.z);
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-function disposeObject(object: THREE.Object3D) {
-  if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Sprite) {
-    object.geometry.dispose();
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    materials.forEach((material: THREE.Material) => material.dispose());
-  }
-}
-
-/** Soft round light for the glow sprites. */
-function createGlowTexture(): THREE.Texture {
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext("2d")!;
-  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, "rgba(255,255,255,1)");
-  gradient.addColorStop(0.25, "rgba(255,255,255,0.5)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, size, size);
-  return new THREE.CanvasTexture(canvas);
 }
