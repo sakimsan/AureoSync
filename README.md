@@ -109,6 +109,22 @@ npx tauri build
 
 The installer ends up in `target/release/bundle/`.
 
+### Coming from Home Cinema Ambilight
+
+AureoSync is the new name of Home Cinema Ambilight. Because the app ID changed, the new app
+starts without your lights. Start AureoSync once and quit it, so its folder exists, then copy
+your old `lights.json` over and start it again:
+
+```shell
+cp ~/Library/Application\ Support/io.github.sakimsan.home-cinema-ambilight/lights.json \
+   ~/Library/Application\ Support/io.github.sakimsan.aureosync/
+```
+
+On Linux the folders are in `~/.config/`, on Windows in `%APPDATA%`. After that you can delete
+the old app. On the Pi box, rename `/etc/ambilight-hdmi.json` to `/etc/aureosync-hdmi.json` and
+run `scripts/install-pi.sh` again; then remove the old service with
+`sudo systemctl disable --now ambilight-hdmi`.
+
 ## Using the app
 
 ### 1. Add your lights
@@ -163,6 +179,11 @@ the room in its current color, and the TV shows the picture while screen sync ru
 - **Picture area** shows which part of the picture each light, or each zone, follows.
 
 Positions are saved immediately and used by screen sync right away.
+
+### 5. Light or dark
+
+The three buttons in the top right corner switch between following the system appearance, light
+and dark. The 3D room always stays dark, like a cinema at night.
 
 ## Ambilight for TV, streaming sticks and consoles
 
