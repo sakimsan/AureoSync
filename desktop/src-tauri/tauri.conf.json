@@ -23,9 +23,9 @@
       "signingIdentity": "-"
     }
   },
-  "productName": "Home Cinema Ambilight",
+  "productName": "AureoSync",
   "version": "1.0.5",
-  "identifier": "io.github.sakimsan.home-cinema-ambilight",
+  "identifier": "io.github.sakimsan.aureosync",
   "plugins": {},
   "app": {
     "macOSPrivateApi": true,
@@ -33,7 +33,7 @@
     "windows": [
       {
         "visible": false,
-        "title": "Home Cinema Ambilight",
+        "title": "AureoSync",
         "label": "main",
         "width": 440,
         "height": 600,

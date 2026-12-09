@@ -1,9 +1,9 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use ambilight_core::layout::Placement;
-use ambilight_core::light::Address;
-use ambilight_core::{color_analysis, controller, scanner};
+use aureosync_core::layout::Placement;
+use aureosync_core::light::Address;
+use aureosync_core::{color_analysis, controller, scanner};
 use lights::{LightInfo, Lights};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_window_state::StateFlags;

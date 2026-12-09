@@ -3,8 +3,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use ambilight_core::light::{Address, Light};
-use ambilight_core::scanner::Scanner;
+use aureosync_core::light::{Address, Light};
+use aureosync_core::scanner::Scanner;
 use tokio::sync::watch;
 use tokio::time::{interval_at, sleep, Instant};
 

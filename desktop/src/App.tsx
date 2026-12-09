@@ -638,7 +638,7 @@ function App() {
         <header data-tauri-drag-region className="flex items-center gap-3">
           <img src={logo} alt="" className="h-11 w-11 rounded-2xl shadow-lg" />
           <div data-tauri-drag-region className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-semibold leading-tight">Home Cinema Ambilight</h1>
+            <h1 className="truncate text-lg font-semibold leading-tight">AureoSync</h1>
             <div className="flex items-center gap-1.5 text-xs text-muted">
               <span
                 className={cx(

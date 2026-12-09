@@ -1,12 +1,12 @@
 [package]
-name = "ambilight-hdmi"
+name = "aureosync-hdmi"
 version = "0.1.0"
 description = "Headless sync box: drives the LED strip from the picture of an HDMI capture card"
 edition = "2021"
 publish = false
 
 [dependencies]
-ambilight-core = { path = "../ambilight-core" }
+aureosync-core = { path = "../aureosync-core" }
 btleplug = { git = "https://github.com/deviceplug/btleplug.git", branch = "master" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }

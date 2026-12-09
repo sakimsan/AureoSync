@@ -1,7 +1,7 @@
 [package]
-name = "ambilight-core"
+name = "aureosync-core"
 version = "0.0.0"
-description = "LED controller protocols, color analysis and room layout shared by the Home Cinema Ambilight apps"
+description = "LED controller protocols, color analysis and room layout shared by the AureoSync apps"
 edition = "2021"
 publish = false
 

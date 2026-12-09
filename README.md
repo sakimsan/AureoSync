@@ -1,6 +1,6 @@
-# Home Cinema Ambilight
+# AureoSync
 
-Turn the LED strips and lamps in your living room into an ambilight. Home Cinema Ambilight
+Turn the LED strips and lamps in your living room into an ambilight. AureoSync
 mirrors the colors of your screen on the lights around it, live. A lamp left of the TV glows in
 the colors of the left edge of the picture, and a strip behind the TV follows every edge.
 
@@ -82,23 +82,23 @@ so you build it yourself. That takes a few minutes the first time.
 ### macOS (recommended way)
 
 ```shell
-git clone https://github.com/sakimsan/happy.git
-cd happy/desktop && npm install && cd ..
+git clone https://github.com/sakimsan/AureoSync.git
+cd AureoSync/desktop && npm install && cd ..
 scripts/install-macos.sh
 ```
 
 The script builds the app, signs it and installs it to `/Applications`. Then start
-**Home Cinema Ambilight** from Launchpad or Spotlight.
+**AureoSync** from Launchpad or Spotlight.
 
 On the first run the script creates a code signing certificate that only lives on your Mac (in
-`ambilight-signing.keychain-db`). Every later build is signed with it, so macOS asks for the
+`aureosync-signing.keychain-db`). Every later build is signed with it, so macOS asks for the
 screen recording permission only once instead of after every update.
 
 ### Windows and Linux
 
 ```shell
-git clone https://github.com/sakimsan/happy.git
-cd happy/desktop
+git clone https://github.com/sakimsan/AureoSync.git
+cd AureoSync/desktop
 npm install
 npx tauri build
 ```
@@ -185,8 +185,8 @@ Fire TV / console ──HDMI──▶ HDMI splitter ──HDMI──▶ TV
 On Raspberry Pi OS (64-bit recommended), in a terminal on the Pi:
 
 ```shell
-git clone https://github.com/sakimsan/happy.git
-cd happy
+git clone https://github.com/sakimsan/AureoSync.git
+cd AureoSync
 scripts/install-pi.sh
 ```
 
@@ -198,7 +198,7 @@ Update it later with `git pull` and the same command; your configuration is kept
 
 ### Configure
 
-The settings are in `/etc/ambilight-hdmi.json`:
+The settings are in `/etc/aureosync-hdmi.json`:
 
 ```json
 {
@@ -229,11 +229,11 @@ The settings are in `/etc/ambilight-hdmi.json`:
 
 - **`lights`**: the same format as the desktop app uses. The easiest way is to place your
   lights in the app's **Room** tab and copy the entries from its `lights.json`:
-  - macOS: `~/Library/Application Support/io.github.sakimsan.home-cinema-ambilight/lights.json`
-  - Linux: `~/.config/io.github.sakimsan.home-cinema-ambilight/lights.json`
-  - Windows: `%APPDATA%\io.github.sakimsan.home-cinema-ambilight\lights.json`
+  - macOS: `~/Library/Application Support/io.github.sakimsan.aureosync/lights.json`
+  - Linux: `~/.config/io.github.sakimsan.aureosync/lights.json`
+  - Windows: `%APPDATA%\io.github.sakimsan.aureosync\lights.json`
 - **`address.type`**: `bluetooth` (with `id`), `wled` or `magic-home` (with `host`). Find
-  Bluetooth IDs with `ambilight-hdmi scan`.
+  Bluetooth IDs with `aureosync-hdmi scan`.
 - **`placement`** (optional, default: behind the TV, whole picture): positions in TV widths from
   the center of the screen. `x` goes to the right, `y` up, `z` towards you. A single point is a
   lamp; several points form a strip with `zones` colors along it.
@@ -243,14 +243,14 @@ The settings are in `/etc/ambilight-hdmi.json`:
   `colorSensitivity`, `minBrightness`, `shadowLift`, `reactionSpeed`, `colorStability`,
   `blackLevel`).
 
-After changing the file, restart the box with `sudo systemctl restart ambilight-hdmi`.
+After changing the file, restart the box with `sudo systemctl restart aureosync-hdmi`.
 
 ### Check that it works
 
 ```shell
-ambilight-hdmi --dry-run                  # prints the colors in the terminal instead of sending them
-journalctl -u ambilight-hdmi -f           # live log of the running service
-sudo systemctl status ambilight-hdmi      # is it running?
+aureosync-hdmi --dry-run                  # prints the colors in the terminal instead of sending them
+journalctl -u aureosync-hdmi -f           # live log of the running service
+sudo systemctl status aureosync-hdmi      # is it running?
 ```
 
 ## Troubleshooting
@@ -267,8 +267,8 @@ sudo systemctl status ambilight-hdmi      # is it running?
 ## Development
 
 ```
-crates/ambilight-core   LED protocols (Bluetooth, WLED, Magic Home), color analysis, room layout
-crates/ambilight-hdmi   the Raspberry Pi box (command line program and systemd service)
+crates/aureosync-core   LED protocols (Bluetooth, WLED, Magic Home), color analysis, room layout
+crates/aureosync-hdmi   the Raspberry Pi box (command line program and systemd service)
 desktop/                the Tauri desktop app (Rust backend in src-tauri, React UI in src)
 scripts/                install scripts for macOS and the Pi
 ```
@@ -277,7 +277,7 @@ scripts/                install scripts for macOS and the Pi
 cargo test --workspace                   # Rust tests
 cd desktop && npx tsc --noEmit           # type check the UI
 cd desktop && npx tauri dev              # run the app with hot reload
-cargo run -p ambilight-hdmi -- --help    # the Pi box, also runs on macOS for testing
+cargo run -p aureosync-hdmi -- --help    # the Pi box, also runs on macOS for testing
 ```
 
 The Pi box can be tried on a computer with a video file instead of a capture card. Put

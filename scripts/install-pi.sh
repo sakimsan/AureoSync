@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds the HDMI sync box (ambilight-hdmi) on a Raspberry Pi or another Debian based Linux
+# Builds the HDMI sync box (aureosync-hdmi) on a Raspberry Pi or another Debian based Linux
 # machine and installs it as a service that starts on boot.
 #
 # Run it from a checkout of this repository on the Pi:
@@ -10,9 +10,9 @@
 
 set -euo pipefail
 
-readonly BINARY="ambilight-hdmi"
-readonly CONFIG="/etc/ambilight-hdmi.json"
-readonly SERVICE="ambilight-hdmi.service"
+readonly BINARY="aureosync-hdmi"
+readonly CONFIG="/etc/aureosync-hdmi.json"
+readonly SERVICE="aureosync-hdmi.service"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly repo_root

@@ -42,31 +42,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ambilight-core"
-version = "0.0.0"
-dependencies = [
- "btleplug",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "ambilight-hdmi"
-version = "0.1.0"
-dependencies = [
- "ambilight-core",
- "btleplug",
- "clap",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "android-tzdata"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -169,6 +144,55 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
+]
+
+[[package]]
+name = "aureosync"
+version = "0.0.0"
+dependencies = [
+ "aureosync-core",
+ "enum_primitive",
+ "futures",
+ "num_enum",
+ "rand 0.8.5",
+ "scrap",
+ "serde",
+ "serde_json",
+ "strum",
+ "strum_macros",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-window-state",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "aureosync-core"
+version = "0.0.0"
+dependencies = [
+ "btleplug",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "aureosync-hdmi"
+version = "0.1.0"
+dependencies = [
+ "aureosync-core",
+ "btleplug",
+ "clap",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
@@ -1533,30 +1557,6 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
-
-[[package]]
-name = "home-cinema-ambilight"
-version = "0.0.0"
-dependencies = [
- "ambilight-core",
- "enum_primitive",
- "futures",
- "num_enum",
- "rand 0.8.5",
- "scrap",
- "serde",
- "serde_json",
- "strum",
- "strum_macros",
- "tauri",
- "tauri-build",
- "tauri-plugin-window-state",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
 
 [[package]]
 name = "html5ever"

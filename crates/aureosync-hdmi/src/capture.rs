@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::Duration;
 
-use ambilight_core::color_analysis::{Analyzer, ColorSmoother, FrameView, Region, Settings};
+use aureosync_core::color_analysis::{Analyzer, ColorSmoother, FrameView, Region, Settings};
 use tokio::sync::watch;
 
 use crate::config::{Capture, Config};

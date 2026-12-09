@@ -1,4 +1,4 @@
-//! Home Cinema Ambilight for TVs: reads the picture of an HDMI capture card (e.g. between a
+//! AureoSync for TVs: reads the picture of an HDMI capture card (e.g. between a
 //! Fire TV stick and the TV) and drives the lights in the room from it.
 
 mod capture;
@@ -9,9 +9,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use ambilight_core::layout::Placement;
-use ambilight_core::light::Address;
-use ambilight_core::scanner::Scanner;
+use aureosync_core::layout::Placement;
+use aureosync_core::light::Address;
+use aureosync_core::scanner::Scanner;
 use clap::{Parser, Subcommand};
 use tokio::sync::watch;
 
@@ -19,7 +19,7 @@ use crate::capture::Pipeline;
 use crate::config::Config;
 
 #[derive(Parser)]
-#[command(version, about = "Ambilight for your TV: syncs LED lights with the picture of an HDMI capture card.")]
+#[command(version, about = "AureoSync for your TV: syncs LED lights with the picture of an HDMI capture card.")]
 struct Cli {
     /// Configuration file.
     #[arg(short, long, default_value = config::DEFAULT_PATH)]
@@ -95,7 +95,7 @@ async fn run(cli: &Cli) -> Result<(), String> {
     if config.lights.is_empty() {
         if !cli.dry_run {
             return Err(format!(
-                "No lights configured. Add them to {} (see `ambilight-hdmi scan`).",
+                "No lights configured. Add them to {} (see `aureosync-hdmi scan`).",
                 cli.config.display()
             ));
         }

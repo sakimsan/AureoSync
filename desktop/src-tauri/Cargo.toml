@@ -1,5 +1,5 @@
 [package]
-name = "home-cinema-ambilight"
+name = "aureosync"
 version = "0.0.0"
 description = "Control Happylight compatible LED strips and sync them with your screen"
 authors = ["you"]
@@ -16,7 +16,7 @@ tauri-plugin-window-state = "2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
-ambilight-core = { path = "../../crates/ambilight-core" }
+aureosync-core = { path = "../../crates/aureosync-core" }
 
 strum = "0.21"
 strum_macros = "0.21"

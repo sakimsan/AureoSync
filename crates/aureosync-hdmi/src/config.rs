@@ -2,12 +2,12 @@
 
 use std::path::Path;
 
-use ambilight_core::color_analysis::Settings;
-use ambilight_core::layout::Placement;
-use ambilight_core::light::Address;
+use aureosync_core::color_analysis::Settings;
+use aureosync_core::layout::Placement;
+use aureosync_core::light::Address;
 use serde::Deserialize;
 
-pub const DEFAULT_PATH: &str = "/etc/ambilight-hdmi.json";
+pub const DEFAULT_PATH: &str = "/etc/aureosync-hdmi.json";
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -103,7 +103,7 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambilight_core::layout::Point;
+    use aureosync_core::layout::Point;
 
     #[test]
     fn example_config_is_valid() {

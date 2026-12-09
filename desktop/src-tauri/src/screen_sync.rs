@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor};
 use tokio::sync::watch;
 
-use ambilight_core::color_analysis::{Analyzer, ColorSmoother, FrameView, Region, Settings};
+use aureosync_core::color_analysis::{Analyzer, ColorSmoother, FrameView, Region, Settings};
 use futures::future::join_all;
 
 use crate::lights::Lights;

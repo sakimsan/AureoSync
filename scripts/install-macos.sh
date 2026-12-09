@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Builds Home Cinema Ambilight, signs it with a stable local identity and installs it to
+# Builds AureoSync, signs it with a stable local identity and installs it to
 # /Applications.
 #
 # macOS ties privacy permissions such as screen recording to an app's code
@@ -13,11 +13,11 @@
 
 set -euo pipefail
 
-readonly BUNDLE_ID="io.github.sakimsan.home-cinema-ambilight"
-readonly APP_NAME="Home Cinema Ambilight.app"
-readonly IDENTITY="Home Cinema Ambilight Local Code Signing"
-readonly KEYCHAIN="$HOME/Library/Keychains/ambilight-signing.keychain-db"
-readonly PASSWORD_SERVICE="ambilight-signing-keychain"
+readonly BUNDLE_ID="io.github.sakimsan.aureosync"
+readonly APP_NAME="AureoSync.app"
+readonly IDENTITY="AureoSync Local Code Signing"
+readonly KEYCHAIN="$HOME/Library/Keychains/aureosync-signing.keychain-db"
+readonly PASSWORD_SERVICE="aureosync-signing-keychain"
 readonly OPENSSL="/usr/bin/openssl" # LibreSSL writes PKCS#12 that `security` can import
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -139,7 +139,7 @@ main() {
   build_app
   sign_app
   install_app
-  log "Done. Launch Home Cinema Ambilight from /Applications."
+  log "Done. Launch AureoSync from /Applications."
 }
 
 main "$@"

@@ -1,4 +1,4 @@
-/** Types shared with the Rust backend (see `lights.rs`, `ambilight_core`). */
+/** Types shared with the Rust backend (see `lights.rs`, `aureosync_core`). */
 
 export type Rgb = [number, number, number];
 

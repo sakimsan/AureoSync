@@ -1,4 +1,4 @@
-//! Shared building blocks of the Home Cinema Ambilight apps: LED controller protocols
+//! Shared building blocks of the AureoSync apps: LED controller protocols
 //! (Bluetooth and network), the color analysis that derives LED colors from a picture, and the
 //! room layout that decides which part of the picture each light shows.
 

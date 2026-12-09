@@ -1,10 +1,10 @@
 [Unit]
-Description=Home Cinema Ambilight HDMI sync
+Description=AureoSync HDMI sync
 After=bluetooth.target
 Wants=bluetooth.target
 
 [Service]
-ExecStart=/usr/local/bin/ambilight-hdmi --config /etc/ambilight-hdmi.json
+ExecStart=/usr/local/bin/aureosync-hdmi --config /etc/aureosync-hdmi.json
 Restart=always
 RestartSec=5
 

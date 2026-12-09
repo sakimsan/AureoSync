@@ -10,10 +10,10 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use ambilight_core::color_analysis::Region;
-use ambilight_core::layout::Placement;
-use ambilight_core::light::{Address, Light};
-use ambilight_core::scanner::Scanner;
+use aureosync_core::color_analysis::Region;
+use aureosync_core::layout::Placement;
+use aureosync_core::light::{Address, Light};
+use aureosync_core::scanner::Scanner;
 use futures::future::join_all;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
@@ -252,7 +252,7 @@ impl Lights {
     pub async fn for_each<F, Fut>(&self, app: &AppHandle, command: F) -> Result<(), String>
     where
         F: Fn(Arc<Light>) -> Fut,
-        Fut: std::future::Future<Output = Result<(), ambilight_core::Error>>,
+        Fut: std::future::Future<Output = Result<(), aureosync_core::Error>>,
     {
         let lights = self.connected();
         if lights.is_empty() {
