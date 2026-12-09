@@ -1,3 +1,5 @@
+<p align="center"><img src="desktop/src/assets/logo.svg" alt="AureoSync logo" width="128"></p>
+
 # AureoSync
 
 Turn the LED strips and lamps in your living room into an ambilight. AureoSync

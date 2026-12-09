@@ -20,7 +20,7 @@ import {
   Mode,
   SyncSettings,
 } from "./api";
-import logo from "./assets/logo.png";
+import logo from "./assets/logo.svg";
 import { LightsPanel } from "./LightsPanel";
 import { cx, errorText, Icon, ICONS, rgbToHex } from "./ui";
 import "./App.css";
