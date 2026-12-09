@@ -92,7 +92,7 @@ function LightRow({ light }: { light: LightInfo }) {
       <span
         className={cx(
           "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
-          connected ? "bg-emerald-400/15 text-emerald-300" : "bg-white/5",
+          connected ? "tone-success" : "bg-fg/5",
         )}
       >
         <Icon d={ICONS[lightIcon(light.address)]} className="h-4 w-4" />
@@ -121,7 +121,7 @@ function LightRow({ light }: { light: LightInfo }) {
         <span
           className={cx(
             "block truncate text-xs",
-            light.status === "failed" ? "text-rose-300" : "text-muted",
+            light.status === "failed" ? "text-danger" : "text-muted",
           )}
           title={light.status === "failed" ? (light.error ?? undefined) : addressLabel(light.address)}
         >
@@ -129,7 +129,7 @@ function LightRow({ light }: { light: LightInfo }) {
         </span>
       </span>
       {busy ? (
-        <span className="spinner text-white/60" />
+        <span className="spinner text-fg/60" />
       ) : (
         <button
           className={cx("toggle", connected && "toggle-on")}
@@ -237,7 +237,7 @@ function AddLight({ known, onClose }: { known: LightInfo[]; onClose?: () => void
           </button>
           <ul className="mt-3 flex max-h-72 flex-col gap-2 overflow-y-auto">
             {devices !== null && newDevices.length === 0 && (
-              <li className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-muted">
+              <li className="rounded-2xl border border-dashed border-fg/10 px-4 py-6 text-center text-sm text-muted">
                 No new devices found. Is the light switched on and not connected to its phone app?
               </li>
             )}
@@ -250,7 +250,7 @@ function AddLight({ known, onClose }: { known: LightInfo[]; onClose?: () => void
                     add(deviceName(device), { type: "bluetooth", id: device.id }, device.id)
                   }
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/5">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-fg/5">
                     <Icon d={ICONS.bluetooth} className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -270,7 +270,7 @@ function AddLight({ known, onClose }: { known: LightInfo[]; onClose?: () => void
                   {adding === device.id ? (
                     <span className="spinner" />
                   ) : (
-                    <Icon d={ICONS.plus} className="h-5 w-5 text-white/60" />
+                    <Icon d={ICONS.plus} className="h-5 w-5 text-fg/60" />
                   )}
                 </button>
               </li>

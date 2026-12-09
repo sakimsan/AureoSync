@@ -22,7 +22,8 @@ import {
 } from "./api";
 import logo from "./assets/logo.svg";
 import { LightsPanel } from "./LightsPanel";
-import { cx, errorText, Icon, ICONS, rgbToHex } from "./ui";
+import { useTheme } from "./theme";
+import { cx, errorText, Icon, ICONS, rgbToHex, ThemeSwitch } from "./ui";
 import "./App.css";
 
 type Tab = "lights" | "color" | "effects" | "sync" | "room";
@@ -139,8 +140,10 @@ const ROOM_WINDOW_WIDTH = 760;
 const SCREEN_MARGIN = 80;
 
 const RAINBOW = "conic-gradient(#ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30)";
-const OFF_GLOW = "#2a2a35";
-const EFFECT_GLOW = "#a78bfa";
+const OFF_GLOW = "#4a3f6b";
+const EFFECT_GLOW = "#b98bff";
+/** Shown while no color is picked yet: brand violet in the dark theme, gold in the light one. */
+const IDLE_GLOW = "var(--idle-glow)";
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "lights", label: "Lights", icon: ICONS.lights },
@@ -208,6 +211,7 @@ function useWindowFitsContent(element: HTMLElement | null, width: number) {
 }
 
 function App() {
+  const [theme, setTheme] = useTheme();
   const [lights, setLights] = useState<LightInfo[] | null>(null);
   const [modes, setModes] = useState<Mode[]>([]);
   const [activeMode, setActiveMode] = useState<number | null>(null);
@@ -368,7 +372,7 @@ function App() {
   if (lights === null) return null;
 
   const liveColor = syncRun && live ? averageColor(live) : null;
-  let glow = color || "#ffffff";
+  let glow = color || IDLE_GLOW;
   if (power === false) glow = OFF_GLOW;
   else if (syncRun) glow = liveColor ?? "#ffffff";
   else if (activeModeName) glow = modeColors(activeModeName)[0] ?? EFFECT_GLOW;
@@ -412,7 +416,7 @@ function App() {
   const noConnection = (
     <section className="panel text-sm text-muted">
       No light is connected.{" "}
-      <button className="font-medium text-white underline" onClick={() => setTab("lights")}>
+      <button className="font-medium text-fg underline" onClick={() => setTab("lights")}>
         Connect a light
       </button>{" "}
       to use this.
@@ -488,13 +492,13 @@ function App() {
       <section className="panel">
         <div className="flex items-center gap-4">
           <div
-            className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-white/10 transition-colors duration-300"
+            className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-fg/10 transition-colors duration-300"
             style={{
-              background: liveColor ?? "#1a1a22",
+              background: liveColor ?? "var(--tile-off)",
               boxShadow: liveColor ? `0 0 32px -6px ${liveColor}` : "none",
             }}
           >
-            <Icon d={ICONS.monitor} className="h-7 w-7 text-white/90 drop-shadow" />
+            <Icon d={ICONS.monitor} className={cx("h-7 w-7 drop-shadow", liveColor ? "text-white" : "text-fg/70")} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 font-semibold">
@@ -548,7 +552,7 @@ function App() {
                 className={cx("device", selectedDisplay === option.index && "device-selected")}
                 onClick={() => chooseDisplay(option.index)}
               >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-fg/5">
                   <Icon d={ICONS.monitor} className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -575,7 +579,7 @@ function App() {
             </span>
             <Icon
               d={ICONS.chevronDown}
-              className={cx("h-4 w-4 text-white/60 transition-transform", tuningOpen && "rotate-180")}
+              className={cx("h-4 w-4 text-fg/60 transition-transform", tuningOpen && "rotate-180")}
             />
           </button>
           {tuningOpen && (
@@ -625,6 +629,7 @@ function App() {
 
   return (
     <div className="app" style={{ "--glow": glow } as CSSProperties}>
+      <div className="aura" />
       <div className="glow" />
       <main
         ref={setContentElement}
@@ -643,12 +648,13 @@ function App() {
               <span
                 className={cx(
                   "h-1.5 w-1.5 rounded-full",
-                  connected.length ? "bg-emerald-400" : "bg-white/30",
+                  connected.length ? "bg-emerald-400" : "bg-fg/30",
                 )}
               />
               <span className="truncate">{headerStatus}</span>
             </div>
           </div>
+          <ThemeSwitch value={theme} onChange={setTheme} />
         </header>
 
         {lights.length === 0 ? (

@@ -2,21 +2,116 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/*
+ * Two themes in the colors of the logo: a gold to violet aura on deep navy (dark), and the same
+ * aura on warm ivory (light). Components only use these variables, so both themes stay in step.
+ * `data-theme` also works on a single element, e.g. to keep controls over the 3D room dark.
+ * Channels without rgb() are used by Tailwind (`text-fg/60`, `bg-accent/15`, see tailwind.config.js).
+ */
+:root,
+[data-theme="dark"] {
   color-scheme: dark;
-  --glow: #ffffff;
+  --idle-glow: #7c5cff;
+  --glow: var(--idle-glow);
+
+  --fg: 244 241 250;
+  --accent: 255 179 92;
+  --accent-2: 185 139 255;
+
+  --page: #0c0a14;
+  --page-gradient: linear-gradient(180deg, #1b1729 0%, #0c0a14 60%, #0a0912 100%);
+  --vibrancy-tint: linear-gradient(180deg, rgba(27, 23, 41, 0.45), rgba(10, 9, 18, 0.7));
+  --aura-opacity: 0.32;
+  --glow-opacity: 0.3;
+
+  --glass-1: rgba(255, 255, 255, 0.12);
+  --glass-2: rgba(255, 255, 255, 0.05);
+  --glass-3: rgba(255, 255, 255, 0.025);
+  --glass-highlight: rgba(255, 255, 255, 0.24);
+  --glass-lowlight: rgba(0, 0, 0, 0.14);
+  --glass-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+  --rim-start: rgba(255, 226, 170, 0.55);
+  --rim-mid: rgba(255, 255, 255, 0.1);
+  --rim-end: rgba(185, 139, 255, 0.35);
+
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-hover: rgba(255, 255, 255, 0.08);
+  --surface-line: rgba(255, 255, 255, 0.07);
+  --selected: linear-gradient(180deg, rgba(255, 190, 110, 0.24), rgba(255, 138, 76, 0.1));
+  --selected-line: rgba(255, 200, 130, 0.42);
+  --selected-highlight: rgba(255, 235, 200, 0.35);
+
+  --field: rgba(255, 255, 255, 0.05);
+  --field-line: rgba(255, 255, 255, 0.1);
+  --field-inset: rgba(0, 0, 0, 0.3);
+  --track: rgba(255, 255, 255, 0.12);
+  --knob: linear-gradient(180deg, #ffffff, #ebe6f2);
+  --ring-gap: #0c0a14;
+  --tile-off: #1c1929;
+
+  --success-bg: rgba(52, 211, 153, 0.15);
+  --success-fg: #6ee7b7;
+  --danger-fg: #fda4af;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --idle-glow: #ffb35c;
+
+  --fg: 30 24 52;
+  --accent: 214 112 26;
+  --accent-2: 109 92 255;
+
+  --page: #f6f2ec;
+  --page-gradient: linear-gradient(180deg, #fcf9f4 0%, #f5f0ea 55%, #efe9f5 100%);
+  --vibrancy-tint: linear-gradient(180deg, rgba(252, 249, 244, 0.6), rgba(239, 233, 245, 0.8));
+  --aura-opacity: 0.26;
+  --glow-opacity: 0.22;
+
+  --glass-1: rgba(255, 255, 255, 0.82);
+  --glass-2: rgba(255, 255, 255, 0.62);
+  --glass-3: rgba(255, 255, 255, 0.5);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-lowlight: rgba(30, 24, 52, 0.05);
+  --glass-shadow: 0 14px 32px -18px rgba(60, 40, 100, 0.35);
+  --rim-start: rgba(255, 205, 140, 0.9);
+  --rim-mid: rgba(255, 255, 255, 0.6);
+  --rim-end: rgba(140, 120, 255, 0.35);
+
+  --surface: rgba(30, 24, 52, 0.035);
+  --surface-hover: rgba(30, 24, 52, 0.065);
+  --surface-line: rgba(30, 24, 52, 0.07);
+  --selected: linear-gradient(180deg, rgba(255, 190, 110, 0.34), rgba(255, 150, 80, 0.16));
+  --selected-line: rgba(214, 112, 26, 0.4);
+  --selected-highlight: rgba(255, 255, 255, 0.8);
+
+  --field: rgba(255, 255, 255, 0.75);
+  --field-line: rgba(30, 24, 52, 0.12);
+  --field-inset: rgba(30, 24, 52, 0.06);
+  --track: rgba(30, 24, 52, 0.14);
+  --knob: linear-gradient(180deg, #ffffff, #f4f0f8);
+  --ring-gap: #f6f2ec;
+  --tile-off: #e9e3ef;
+
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --success-fg: #047857;
+  --danger-fg: #be123c;
 }
 
 html,
 body {
   margin: 0;
-  background: #0b0b10;
-  color: #f2f2f7;
+  background: var(--page);
+  color: rgb(var(--fg));
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.35);
 }
 
 /* On macOS the window itself is translucent (native vibrancy), so the page must not paint over it. */
@@ -30,10 +125,24 @@ html.vibrancy body {
   height: 100vh;
   overflow-x: hidden;
   overflow-y: auto;
+  background: var(--page-gradient);
+  transition: background 0.4s ease;
 }
 
 html.vibrancy .app {
-  background: linear-gradient(180deg, rgba(22, 22, 30, 0.2), rgba(10, 10, 16, 0.45));
+  background: var(--vibrancy-tint);
+}
+
+/* The aura of the logo: gold at the top left, violet at the bottom right. */
+.aura {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--aura-opacity);
+  background:
+    radial-gradient(60% 45% at 0% 0%, #ffc56b 0%, rgba(255, 138, 76, 0.4) 40%, transparent 75%),
+    radial-gradient(55% 45% at 100% 100%, #6d5cff 0%, rgba(226, 72, 155, 0.35) 45%, transparent 80%);
+  transition: opacity 0.4s ease;
 }
 
 /* Ambient light in the current LED color behind the glass. */
@@ -46,9 +155,11 @@ html.vibrancy .app {
   border-radius: 50%;
   background-color: var(--glow);
   filter: blur(90px);
-  opacity: 0.3;
+  opacity: var(--glow-opacity);
   pointer-events: none;
-  transition: background-color 0.6s ease;
+  transition:
+    background-color 0.6s ease,
+    opacity 0.4s ease;
 }
 
 @layer components {
@@ -57,28 +168,26 @@ html.vibrancy .app {
   .segmented,
   .button-secondary,
   .power,
-  .color-well {
+  .color-well,
+  .theme-switch {
     position: relative;
     isolation: isolate;
-    background: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.13) 0%,
-      rgba(255, 255, 255, 0.05) 40%,
-      rgba(255, 255, 255, 0.025) 100%
-    );
+    background: linear-gradient(160deg, var(--glass-1) 0%, var(--glass-2) 40%, var(--glass-3) 100%);
     -webkit-backdrop-filter: blur(30px) saturate(180%);
     backdrop-filter: blur(30px) saturate(180%);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.28),
-      inset 0 -1px 1px rgba(0, 0, 0, 0.12),
-      0 12px 32px -14px rgba(0, 0, 0, 0.55);
+      inset 0 1px 1px var(--glass-highlight),
+      inset 0 -1px 1px var(--glass-lowlight),
+      var(--glass-shadow);
   }
 
+  /* The rim catches the aura: warm gold at the top left, violet at the bottom right. */
   .panel::before,
   .segmented::before,
   .button-secondary::before,
   .power::before,
-  .color-well::before {
+  .color-well::before,
+  .theme-switch::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -87,11 +196,11 @@ html.vibrancy .app {
     border-radius: inherit;
     background: linear-gradient(
       140deg,
-      rgba(255, 255, 255, 0.6) 0%,
-      rgba(255, 255, 255, 0.12) 28%,
-      rgba(255, 255, 255, 0) 55%,
-      rgba(255, 255, 255, 0.08) 78%,
-      rgba(255, 255, 255, 0.35) 100%
+      var(--rim-start) 0%,
+      var(--rim-mid) 30%,
+      transparent 55%,
+      var(--rim-mid) 75%,
+      var(--rim-end) 100%
     );
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
@@ -107,24 +216,41 @@ html.vibrancy .app {
   }
 
   .caption {
-    @apply text-xs font-medium uppercase tracking-wider text-white/45;
+    @apply text-xs font-medium uppercase tracking-wider text-fg/50;
   }
 
   .text-muted {
-    @apply text-white/55;
+    @apply text-fg/60;
   }
 
+  .text-danger {
+    color: var(--danger-fg);
+  }
+
+  .tone-success {
+    background: var(--success-bg);
+    color: var(--success-fg);
+  }
+
+  /* Brand gradient from the logo, for the main action of a view. */
   .button-primary {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold text-[#0b0b10] disabled:cursor-not-allowed disabled:opacity-40;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(232, 232, 242, 0.88));
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold text-[#1e1834] disabled:cursor-not-allowed disabled:opacity-40;
+    background: linear-gradient(135deg, #ffd97a 0%, #ffb35c 45%, #ff8a4c 100%);
     box-shadow:
-      inset 0 1px 1px #fff,
-      inset 0 -2px 4px rgba(0, 0, 0, 0.12),
-      0 0 0 1px rgba(255, 255, 255, 0.4),
-      0 10px 24px -10px rgba(0, 0, 0, 0.6);
+      inset 0 1px 1px rgba(255, 255, 255, 0.7),
+      inset 0 -2px 4px rgba(150, 60, 0, 0.18),
+      0 10px 26px -10px rgba(255, 138, 76, 0.75);
     transition:
       transform 0.15s ease,
-      opacity 0.2s ease;
+      opacity 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .button-primary:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.7),
+      inset 0 -2px 4px rgba(150, 60, 0, 0.18),
+      0 12px 32px -8px rgba(255, 138, 76, 0.9);
   }
 
   .button-primary:active:not(:disabled),
@@ -137,20 +263,20 @@ html.vibrancy .app {
   }
 
   .button-secondary:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: var(--surface-hover);
   }
 
   .button-ghost {
-    @apply rounded-full px-3 py-1.5 text-sm text-white/65 transition hover:bg-white/10 hover:text-white;
+    @apply rounded-full px-3 py-1.5 text-sm text-fg/65 transition hover:bg-fg/10 hover:text-fg;
   }
 
   /* Rows and chips sit on a glass panel already, so they only get a light inner glass. */
   .device,
   .chip {
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      inset 0 1px 0 var(--surface-line),
+      inset 0 0 0 1px var(--surface-line);
     transition:
       background-color 0.2s ease,
       box-shadow 0.2s ease;
@@ -158,17 +284,19 @@ html.vibrancy .app {
 
   .device:hover,
   .chip:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--surface-hover);
   }
 
+  /* Selection glows in the gold of the logo. */
   .device-selected,
   .chip-selected,
   .device-selected:hover,
   .chip-selected:hover {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+    background: var(--selected);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.4),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+      inset 0 1px 1px var(--selected-highlight),
+      inset 0 0 0 1px var(--selected-line),
+      0 6px 18px -10px rgb(var(--accent) / 0.6);
   }
 
   .device {
@@ -185,7 +313,7 @@ html.vibrancy .app {
   }
 
   .segment {
-    @apply relative z-[1] flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-[13px] font-medium text-white/60 transition-colors hover:text-white;
+    @apply relative z-[1] flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-[13px] font-medium text-fg/60 transition-colors hover:text-fg;
   }
 
   .segment-label {
@@ -193,10 +321,14 @@ html.vibrancy .app {
   }
 
   .segment-selected {
-    @apply text-white;
+    @apply text-fg;
   }
 
-  /* Glass lens that glides to the selected tab. */
+  .segment-selected svg {
+    color: rgb(var(--accent));
+  }
+
+  /* Glass lens that glides to the selected tab, lit gold from inside. */
   .segment-lens {
     position: absolute;
     top: 4px;
@@ -204,12 +336,28 @@ html.vibrancy .app {
     left: calc(4px + var(--index) * (100% - 8px) / var(--count, 3));
     width: calc((100% - 8px) / var(--count, 3));
     border-radius: 9999px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
+    background: var(--selected);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.5),
-      inset 0 -1px 2px rgba(0, 0, 0, 0.15),
-      0 4px 14px -4px rgba(0, 0, 0, 0.5);
+      inset 0 1px 1px var(--selected-highlight),
+      inset 0 0 0 1px var(--selected-line),
+      0 4px 16px -6px rgb(var(--accent) / 0.55);
     transition: left 0.45s cubic-bezier(0.34, 1.45, 0.55, 1);
+  }
+
+  .theme-switch {
+    @apply flex shrink-0 items-center gap-0.5 rounded-full p-1;
+  }
+
+  .theme-option {
+    @apply grid h-7 w-7 place-items-center rounded-full text-fg/50 transition-colors hover:text-fg;
+  }
+
+  .theme-option-selected {
+    color: rgb(var(--accent));
+    background: var(--selected);
+    box-shadow:
+      inset 0 1px 1px var(--selected-highlight),
+      inset 0 0 0 1px var(--selected-line);
   }
 
   .color-well {
@@ -237,7 +385,8 @@ html.vibrancy .app {
       radial-gradient(circle at 70% 85%, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 55%);
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.25),
-      0 4px 10px -4px rgba(0, 0, 0, 0.6);
+      0 0 0 1px rgb(var(--fg) / 0.08),
+      0 4px 10px -4px rgba(0, 0, 0, 0.5);
     transition:
       transform 0.25s cubic-bezier(0.34, 1.45, 0.55, 1),
       box-shadow 0.2s ease;
@@ -250,36 +399,39 @@ html.vibrancy .app {
   .swatch-selected {
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.25),
-      0 0 0 2px rgba(10, 10, 16, 0.7),
-      0 0 0 4px #fff;
+      0 0 0 2px var(--ring-gap),
+      0 0 0 4px rgb(var(--accent));
   }
 
   /* Text input on glass. */
   .field {
-    @apply h-11 rounded-2xl px-4 text-sm text-white outline-none placeholder:text-white/35;
-    background: rgba(255, 255, 255, 0.05);
+    @apply h-11 rounded-2xl px-4 text-sm text-fg outline-none placeholder:text-fg/35;
+    background: var(--field);
     box-shadow:
-      inset 0 1px 2px rgba(0, 0, 0, 0.3),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+      inset 0 1px 2px var(--field-inset),
+      inset 0 0 0 1px var(--field-line);
     transition: box-shadow 0.2s ease;
   }
 
   .field:focus {
     box-shadow:
-      inset 0 1px 2px rgba(0, 0, 0, 0.3),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+      inset 0 1px 2px var(--field-inset),
+      inset 0 0 0 1px rgb(var(--accent) / 0.7),
+      0 0 0 3px rgb(var(--accent) / 0.18);
   }
 
-  /* On/off switch with a glass knob. */
+  /* On/off switch with a glass knob; on in the brand gradient. */
   .toggle {
     position: relative;
     flex-shrink: 0;
     width: 44px;
     height: 26px;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-    transition: background-color 0.25s ease;
+    background: var(--track);
+    box-shadow: inset 0 1px 2px var(--field-inset);
+    transition:
+      background 0.25s ease,
+      box-shadow 0.25s ease;
   }
 
   .toggle::after {
@@ -290,24 +442,30 @@ html.vibrancy .app {
     width: 20px;
     height: 20px;
     border-radius: 9999px;
-    background: linear-gradient(180deg, #ffffff, #e4e4ec);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    background: var(--knob);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
     transition: transform 0.3s cubic-bezier(0.34, 1.45, 0.55, 1);
   }
 
   .toggle-on {
-    background: #34c759;
+    background: linear-gradient(135deg, #ffc24b, #ff8a4c);
+    box-shadow:
+      inset 0 1px 2px rgba(150, 60, 0, 0.25),
+      0 0 14px -4px rgba(255, 138, 76, 0.7);
   }
 
   .toggle-on::after {
     transform: translateX(18px);
   }
 
+  /* The room stays a cinema at night in both themes. */
   .room-canvas {
     height: 380px;
     border-radius: 28px 28px 0 0;
     overflow: hidden;
-    background: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.06), transparent 70%);
+    background:
+      radial-gradient(ellipse at 50% 25%, rgba(255, 179, 92, 0.08), transparent 65%),
+      #0f0d18;
   }
 
   .room-canvas canvas {
@@ -322,7 +480,8 @@ html.vibrancy .app {
   }
 
   .live-dot {
-    @apply inline-block h-2 w-2 rounded-full bg-emerald-400;
+    @apply inline-block h-2 w-2 rounded-full;
+    background: rgb(var(--accent));
     animation: live-pulse 1.6s ease-out infinite;
   }
 }
@@ -334,7 +493,7 @@ html.vibrancy .app {
   width: 84px;
   height: 84px;
   border-radius: 9999px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgb(var(--fg) / 0.55);
   transition:
     color 0.3s ease,
     box-shadow 0.4s ease,
@@ -342,7 +501,7 @@ html.vibrancy .app {
 }
 
 .power:hover {
-  color: #fff;
+  color: rgb(var(--fg));
 }
 
 .power:active {
@@ -374,14 +533,10 @@ html.vibrancy .app {
 .slider::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.08),
-    color-mix(in srgb, var(--glow) 85%, transparent)
-  );
+  background: linear-gradient(90deg, var(--track), color-mix(in srgb, var(--glow) 85%, transparent));
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.35),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    inset 0 1px 2px var(--field-inset),
+    inset 0 0 0 1px var(--field-line);
 }
 
 /* Pill-shaped glass knob, like the system sliders. */
@@ -392,11 +547,11 @@ html.vibrancy .app {
   margin-top: -6px;
   border: none;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #ffffff, #e9e9f0);
+  background: var(--knob);
   box-shadow:
     inset 0 1px 1px #fff,
     0 0 0 0.5px rgba(0, 0, 0, 0.15),
-    0 3px 10px rgba(0, 0, 0, 0.45);
+    0 3px 10px rgba(0, 0, 0, 0.3);
   cursor: grab;
   transition: transform 0.2s cubic-bezier(0.34, 1.45, 0.55, 1);
 }
@@ -404,6 +559,13 @@ html.vibrancy .app {
 .slider:active::-webkit-slider-thumb {
   transform: scale(1.12);
   cursor: grabbing;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 0 0 3px rgb(var(--accent) / 0.45),
+    0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .color-input {
@@ -425,9 +587,14 @@ html.vibrancy .app {
   border: 0;
 }
 
+button:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.8);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-transparency: reduce) {
   html.vibrancy .app {
-    background: #0b0b10;
+    background: var(--page-gradient);
   }
 }
 
@@ -442,9 +609,9 @@ html.vibrancy .app {
 
 @keyframes live-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+    box-shadow: 0 0 0 0 rgb(var(--accent) / 0.6);
   }
   100% {
-    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0);
+    box-shadow: 0 0 0 8px rgb(var(--accent) / 0);
   }
 }
