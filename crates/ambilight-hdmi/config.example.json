@@ -1,0 +1,23 @@
+{
+  "brightness": 100,
+  "lights": [
+    {
+      "name": "LED strip behind the TV",
+      "address": { "type": "bluetooth", "id": "AA:BB:CC:DD:EE:FF" }
+    }
+  ],
+  "capture": {
+    "device": "/dev/video0",
+    "format": "mjpeg",
+    "size": "640x480"
+  },
+  "colors": {
+    "saturation": 1.6,
+    "colorSensitivity": 0.7,
+    "minBrightness": 0.2,
+    "shadowLift": 0.6,
+    "reactionSpeed": 0.3,
+    "colorStability": 0.3,
+    "blackLevel": 24
+  }
+}

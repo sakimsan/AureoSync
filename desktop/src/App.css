@@ -1,0 +1,450 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --glow: #ffffff;
+}
+
+html,
+body {
+  margin: 0;
+  background: #0b0b10;
+  color: #f2f2f7;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* On macOS the window itself is translucent (native vibrancy), so the page must not paint over it. */
+html.vibrancy,
+html.vibrancy body {
+  background: transparent;
+}
+
+.app {
+  position: relative;
+  height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+html.vibrancy .app {
+  background: linear-gradient(180deg, rgba(22, 22, 30, 0.2), rgba(10, 10, 16, 0.45));
+}
+
+/* Ambient light in the current LED color behind the glass. */
+.glow {
+  position: absolute;
+  top: -30%;
+  left: -20%;
+  width: 140%;
+  height: 70%;
+  border-radius: 50%;
+  background-color: var(--glow);
+  filter: blur(90px);
+  opacity: 0.3;
+  pointer-events: none;
+  transition: background-color 0.6s ease;
+}
+
+@layer components {
+  /* Liquid glass: translucent fill, backdrop blur, specular highlights and a light-catching rim. */
+  .panel,
+  .segmented,
+  .button-secondary,
+  .power,
+  .color-well {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.13) 0%,
+      rgba(255, 255, 255, 0.05) 40%,
+      rgba(255, 255, 255, 0.025) 100%
+    );
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    backdrop-filter: blur(30px) saturate(180%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.28),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.12),
+      0 12px 32px -14px rgba(0, 0, 0, 0.55);
+  }
+
+  .panel::before,
+  .segmented::before,
+  .button-secondary::before,
+  .power::before,
+  .color-well::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.6) 0%,
+      rgba(255, 255, 255, 0.12) 28%,
+      rgba(255, 255, 255, 0) 55%,
+      rgba(255, 255, 255, 0.08) 78%,
+      rgba(255, 255, 255, 0.35) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .panel {
+    border-radius: 28px;
+    padding: 20px;
+  }
+
+  .caption {
+    @apply text-xs font-medium uppercase tracking-wider text-white/45;
+  }
+
+  .text-muted {
+    @apply text-white/55;
+  }
+
+  .button-primary {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold text-[#0b0b10] disabled:cursor-not-allowed disabled:opacity-40;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(232, 232, 242, 0.88));
+    box-shadow:
+      inset 0 1px 1px #fff,
+      inset 0 -2px 4px rgba(0, 0, 0, 0.12),
+      0 0 0 1px rgba(255, 255, 255, 0.4),
+      0 10px 24px -10px rgba(0, 0, 0, 0.6);
+    transition:
+      transform 0.15s ease,
+      opacity 0.2s ease;
+  }
+
+  .button-primary:active:not(:disabled),
+  .button-secondary:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .button-secondary {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .button-secondary:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .button-ghost {
+    @apply rounded-full px-3 py-1.5 text-sm text-white/65 transition hover:bg-white/10 hover:text-white;
+  }
+
+  /* Rows and chips sit on a glass panel already, so they only get a light inner glass. */
+  .device,
+  .chip {
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .device:hover,
+  .chip:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .device-selected,
+  .chip-selected,
+  .device-selected:hover,
+  .chip-selected:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.4),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+
+  .device {
+    @apply flex w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left;
+  }
+
+  .chip {
+    @apply flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm;
+  }
+
+  .segmented {
+    @apply grid rounded-full p-1;
+    grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
+  }
+
+  .segment {
+    @apply relative z-[1] flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-[13px] font-medium text-white/60 transition-colors hover:text-white;
+  }
+
+  .segment-label {
+    @apply truncate;
+  }
+
+  .segment-selected {
+    @apply text-white;
+  }
+
+  /* Glass lens that glides to the selected tab. */
+  .segment-lens {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: calc(4px + var(--index) * (100% - 8px) / var(--count, 3));
+    width: calc((100% - 8px) / var(--count, 3));
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.15),
+      0 4px 14px -4px rgba(0, 0, 0, 0.5);
+    transition: left 0.45s cubic-bezier(0.34, 1.45, 0.55, 1);
+  }
+
+  .color-well {
+    overflow: hidden;
+    border-radius: 22px;
+  }
+
+  /* Glossy reflection across the color well. */
+  .color-well::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 45%);
+    pointer-events: none;
+  }
+
+  /* Color drops: a glossy sphere over the swatch color. */
+  .swatch {
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    background-image:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 42%),
+      radial-gradient(circle at 70% 85%, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0) 55%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+      0 4px 10px -4px rgba(0, 0, 0, 0.6);
+    transition:
+      transform 0.25s cubic-bezier(0.34, 1.45, 0.55, 1),
+      box-shadow 0.2s ease;
+  }
+
+  .swatch:hover {
+    transform: scale(1.12);
+  }
+
+  .swatch-selected {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+      0 0 0 2px rgba(10, 10, 16, 0.7),
+      0 0 0 4px #fff;
+  }
+
+  /* Text input on glass. */
+  .field {
+    @apply h-11 rounded-2xl px-4 text-sm text-white outline-none placeholder:text-white/35;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.3),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    transition: box-shadow 0.2s ease;
+  }
+
+  .field:focus {
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.3),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+
+  /* On/off switch with a glass knob. */
+  .toggle {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    transition: background-color 0.25s ease;
+  }
+
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #ffffff, #e4e4ec);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    transition: transform 0.3s cubic-bezier(0.34, 1.45, 0.55, 1);
+  }
+
+  .toggle-on {
+    background: #34c759;
+  }
+
+  .toggle-on::after {
+    transform: translateX(18px);
+  }
+
+  .room-canvas {
+    height: 380px;
+    border-radius: 28px 28px 0 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.06), transparent 70%);
+  }
+
+  .room-canvas canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .spinner {
+    @apply h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent;
+  }
+
+  .live-dot {
+    @apply inline-block h-2 w-2 rounded-full bg-emerald-400;
+    animation: live-pulse 1.6s ease-out infinite;
+  }
+}
+
+.power {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.55);
+  transition:
+    color 0.3s ease,
+    box-shadow 0.4s ease,
+    transform 0.2s ease;
+}
+
+.power:hover {
+  color: #fff;
+}
+
+.power:active {
+  transform: scale(0.96);
+}
+
+.power-on {
+  color: #fff;
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--glow) 60%, white 25%),
+    color-mix(in srgb, var(--glow) 35%, transparent) 75%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -6px 14px -6px rgba(0, 0, 0, 0.35),
+    0 0 46px -6px var(--glow);
+}
+
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  outline: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08),
+    color-mix(in srgb, var(--glow) 85%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* Pill-shaped glass knob, like the system sliders. */
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 34px;
+  height: 22px;
+  margin-top: -6px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ffffff, #e9e9f0);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 0 0 0.5px rgba(0, 0, 0, 0.15),
+    0 3px 10px rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  transition: transform 0.2s cubic-bezier(0.34, 1.45, 0.55, 1);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  cursor: grabbing;
+}
+
+.color-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-input::-webkit-color-swatch {
+  border: 0;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html.vibrancy .app {
+    background: #0b0b10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0);
+  }
+}

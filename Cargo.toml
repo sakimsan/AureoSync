@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "crates/ambilight-core",
+    "crates/ambilight-hdmi",
+    "desktop/src-tauri",
+]
+resolver = "2"

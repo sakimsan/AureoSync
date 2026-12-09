@@ -1,0 +1,13 @@
+[package]
+name = "ambilight-core"
+version = "0.0.0"
+description = "LED controller protocols, color analysis and room layout shared by the Home Cinema Ambilight apps"
+edition = "2021"
+publish = false
+
+[dependencies]
+btleplug = { git = "https://github.com/deviceplug/btleplug.git", branch = "master" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.32.0", features = ["io-util", "net", "sync", "time"] }
+uuid = "1"
